@@ -1,0 +1,35 @@
+name: Cytobank Bioconductor Workflow
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  run-bioc-workflow:
+    runs-on: ubuntu-latest
+    container: bioconductor/bioconductor_docker:devel # Uses official Bioconductor environment
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Install System Dependencies
+      run: |
+        apt-get update && apt-get install -y libxml2-dev libcurl4-openssl-dev
+
+    - name: Install R Packages
+      run: |
+        R -e 'if (!require("BiocManager", quietly = TRUE)) install.packages("BiocManager")'
+        R -e 'BiocManager::install(c("CytoML", "flowWorkspace"))'
+
+    - name: Run Cytobank Import Script
+      run: |
+        Rscript cytobank_workflow.R
+
+    - name: Upload Extracted Data Artifact
+      uses: actions/actions-developer/upload-artifact@v4 # Saves the CSV output on GitHub
+      with:
+        name: cytobank-extracted-csv
+        path: extracted_expression_data.csv
